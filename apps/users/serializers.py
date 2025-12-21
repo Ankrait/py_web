@@ -1,7 +1,7 @@
 """Сериализаторы для API пользователей"""
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from .models import UserPreferences
+from .models import User, UserPreferences
 
 User = get_user_model()
 
@@ -50,7 +50,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop('password_confirm')
         user = User.objects.create_user(**validated_data)
-        UserPreferences.objects.create(user=user)
+        # UserPreferences создается автоматически через сигнал
         return user
 
 
@@ -66,7 +66,6 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 class UserProfileSerializer(serializers.ModelSerializer):
     """Сериализатор профиля пользователя с дополнительными полями"""
-    preferences = UserPreferencesSerializer(read_only=True)
     favorite_genres = serializers.StringRelatedField(many=True, read_only=True)
 
     class Meta:
@@ -74,7 +73,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'full_name', 'phone', 'birth_date', 'about', 'avatar',
-            'preferences', 'favorite_genres', 'date_joined',
+            'favorite_genres', 'date_joined',
             'last_login', 'is_verified', 'books_read_count',
             'favorites_count'
         ]

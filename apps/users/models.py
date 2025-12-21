@@ -90,7 +90,6 @@ class UserPreferences(TimeStampedModel):
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
-        related_name='preferences',
         verbose_name='Пользователь'
     )
     language = models.CharField(
@@ -99,6 +98,8 @@ class UserPreferences(TimeStampedModel):
         choices=[
             ('ru', 'Русский'),
             ('en', 'English'),
+            ('de', 'Deutsch'),
+            ('fr', 'Français'),
         ],
         default='ru'
     )

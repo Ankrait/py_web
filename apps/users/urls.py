@@ -43,6 +43,8 @@ urlpatterns = [
     path('preferences/', views.PreferencesUpdateView.as_view(), name='preferences'),
 
     # Избранное
-    path('favorites/add/<int:book_id>/', views.add_to_favorites, name='add_to_favorites'),
-    path('favorites/remove/<int:book_id>/', views.remove_from_favorites, name='remove_from_favorites'),
+    path('favorites/add/<int:book_id>/',
+         views.add_to_favorites, name='add_to_favorites'),
+    path('favorites/remove/<int:book_id>/',
+         views.remove_from_favorites, name='remove_from_favorites'),
 ]

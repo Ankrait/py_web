@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Настройки{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3>
+                        <i class="fas fa-cog me-2"></i>Настройки
+                    </h3>
+                </div>
+                <div class="card-body">
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <p>{{ error }}</p>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.language.id_for_label }}" class="form-label">Язык интерфейса</label>
+                            <select class="form-select" name="{{ form.language.name }}" id="{{ form.language.id_for_label }}">
+                                <option value="">Любой</option>
+                                <option value="ru" {% if form.language.value == 'ru' %}selected{% endif %}>Русский</option>
+                                <option value="en" {% if form.language.value == 'en' %}selected{% endif %}>English</option>
+                                <option value="de" {% if form.language.value == 'de' %}selected{% endif %}>Deutsch</option>
+                                <option value="fr" {% if form.language.value == 'fr' %}selected{% endif %}>Français</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.theme.id_for_label }}" class="form-label">Тема</label>
+                            <select class="form-select" name="{{ form.theme.name }}" id="{{ form.theme.id_for_label }}">
+                                <option value="light" {% if form.theme.value == 'light' %}selected{% endif %}>Светлая</option>
+                                <option value="dark" {% if form.theme.value == 'dark' %}selected{% endif %}>Темная</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" class="form-check-input" name="{{ form.email_notifications.name }}" id="{{ form.email_notifications.id_for_label }}" {% if form.email_notifications.value %}checked{% endif %}>
+                                <label class="form-check-label" for="{{ form.email_notifications.id_for_label }}">
+                                    Email уведомления
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" class="form-check-input" name="{{ form.telegram_notifications.name }}" id="{{ form.telegram_notifications.id_for_label }}" {% if form.telegram_notifications.value %}checked{% endif %}>
+                                <label class="form-check-label" for="{{ form.telegram_notifications.id_for_label }}">
+                                    Telegram уведомления
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" class="form-check-input" name="{{ form.show_email.name }}" id="{{ form.show_email.id_for_label }}" {% if form.show_email.value %}checked{% endif %}>
+                                <label class="form-check-label" for="{{ form.show_email.id_for_label }}">
+                                    Показывать email другим пользователям
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" class="form-check-input" name="{{ form.show_phone.name }}" id="{{ form.show_phone.id_for_label }}" {% if form.show_phone.value %}checked{% endif %}>
+                                <label class="form-check-label" for="{{ form.show_phone.id_for_label }}">
+                                    Показывать телефон другим пользователям
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'users:profile' %}" class="btn btn-secondary me-md-2">Отмена</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Сохранить настройки
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

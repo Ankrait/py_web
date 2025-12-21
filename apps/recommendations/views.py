@@ -122,3 +122,49 @@ class SimilarBooksViewSet(viewsets.ReadOnlyModelViewSet):
 
         serializer = self.get_serializer(cache)
         return Response(serializer.data['similar_books'])
+
+
+# View функции для HTML страниц
+from django.shortcuts import render
+from django.http import JsonResponse
+from django.views import generic
+
+
+class RecommendationView(generic.TemplateView):
+    """Главная страница рекомендаций"""
+    template_name = 'recommendations/index.html'
+
+
+def personal_recommendations(request):
+    """Персональные рекомендации для пользователя"""
+    if request.user.is_authenticated:
+        recommended_ids = generate_recommendations(request.user)
+        books = Book.objects.filter(id__in=recommended_ids, is_deleted=False)
+        context = {
+            'books': books[:10],  # Показываем первые 10
+            'title': 'Ваши рекомендации'
+        }
+        return render(request, 'books/list_partial.html', context)
+    else:
+        return JsonResponse({'error': 'Требуется авторизация'}, status=401)
+
+
+def popular_books(request):
+    """Популярные книги"""
+    popular_ids = get_popular_books()
+    books = Book.objects.filter(id__in=popular_ids, is_deleted=False).order_by('-views_count')[:20]
+    context = {
+        'books': books,
+        'title': 'Популярные книги'
+    }
+    return render(request, 'books/list_partial.html', context)
+
+
+def new_books(request):
+    """Новые книги"""
+    books = Book.objects.filter(is_deleted=False).order_by('-created_at')[:20]
+    context = {
+        'books': books,
+        'title': 'Новые поступления'
+    }
+    return render(request, 'books/list_partial.html', context)

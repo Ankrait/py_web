@@ -48,5 +48,6 @@ class UserAdmin(BaseUserAdmin):
 class UserPreferencesAdmin(admin.ModelAdmin):
     """Администрирование настроек пользователей"""
     list_display = ['user', 'language', 'theme', 'email_notifications']
-    list_filter = ['language', 'theme', 'email_notifications', 'telegram_notifications']
+    list_filter = ['language', 'theme',
+                   'email_notifications', 'telegram_notifications']
     search_fields = ['user__username', 'user__email']
