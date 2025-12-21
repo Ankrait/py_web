@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Каталог книг{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Заголовок и фильтры -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1><i class="fas fa-book-open me-2"></i>Каталог книг</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#filterPanel">
+                <i class="fas fa-filter me-2"></i>Фильтры
+            </button>
+        </div>
+    </div>
+
+    <!-- Панель фильтров -->
+    <div class="collapse {% if request.GET.query or request.GET.genre or request.GET.author %}show{% endif %} mb-4" id="filterPanel">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" action="{% url 'books:list' %}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Поиск</label>
+                            <input type="text" class="form-control" name="query" placeholder="Название книги или автор" value="{{ request.GET.query }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Жанр</label>
+                            <select class="form-select" name="genre">
+                                <option value="">Все жанры</option>
+                                {% for genre in genres %}
+                                    <option value="{{ genre.id }}" {% if request.GET.genre == genre.id|stringformat:"s" %}selected{% endif %}>{{ genre.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Рейтинг</label>
+                            <select class="form-select" name="min_rating">
+                                <option value="">Любой рейтинг</option>
+                                <option value="4" {% if request.GET.min_rating == "4" %}selected{% endif %}>4 и выше</option>
+                                <option value="3" {% if request.GET.min_rating == "3" %}selected{% endif %}>3 и выше</option>
+                                <option value="2" {% if request.GET.min_rating == "2" %}selected{% endif %}>2 и выше</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Язык</label>
+                            <select class="form-select" name="language">
+                                <option value="">Все языки</option>
+                                <option value="ru" {% if request.GET.language == "ru" %}selected{% endif %}>Русский</option>
+                                <option value="en" {% if request.GET.language == "en" %}selected{% endif %}>English</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Сортировка</label>
+                            <select class="form-select" name="sort_by">
+                                <option value="">По релевантности</option>
+                                <option value="-created_at" {% if request.GET.sort_by == "-created_at" %}selected{% endif %}>Новинки</option>
+                                <option value="-average_rating" {% if request.GET.sort_by == "-average_rating" %}selected{% endif %}>По рейтингу</option>
+                                <option value="-views_count" {% if request.GET.sort_by == "-views_count" %}selected{% endif %}>По популярности</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">Применить</button>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <a href="{% url 'books:list' %}" class="btn btn-outline-secondary w-100">Сбросить</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Популярные книги -->
+    {% if not request.GET and popular_books %}
+        <div class="mb-4">
+            <h3><i class="fas fa-fire me-2"></i>Популярные книги</h3>
+            <div class="row">
+                {% for book in popular_books %}
+                    <div class="col-md-2 col-sm-4 mb-3">
+                        {% include 'includes/book_card.html' with book=book small=True %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        <hr>
+    {% endif %}
+
+    <!-- Список книг -->
+    {% if books %}
+        <div class="row">
+            {% for book in books %}
+                <div class="col-md-3 col-sm-6 mb-4">
+                    {% include 'includes/book_card.html' %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Пагинация -->
+        {% if is_paginated %}
+            <nav aria-label="Пагинация">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{{ request.GET.urlencode }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{{ request.GET.urlencode }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{{ request.GET.urlencode }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">Книги не найдены</h4>
+            <p class="text-muted">Попробуйте изменить параметры поиска или фильтры</p>
+            <a href="{% url 'books:list' %}" class="btn btn-primary">Сбросить фильтры</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Автодополнение для поиска
+    const searchInput = document.querySelector('input[name="query"]');
+    if (searchInput) {
+        let debounceTimer;
+        searchInput.addEventListener('input', function(e) {
+            clearTimeout(debounceTimer);
+            if (e.target.value.length >= 2) {
+                debounceTimer = setTimeout(() => {
+                    fetch(`/books/search-ajax/?q=${e.target.value}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            // Здесь можно добавить логику для отображения подсказок
+                        });
+                }, 300);
+            }
+        });
+    }
+</script>
+{% endblock %}

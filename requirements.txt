@@ -1,0 +1,71 @@
+# Django
+Django==5.0.4
+djangorestframework==3.15.1
+psycopg2-binary==2.9.9
+psycopg2==2.9.9
+python-decouple==3.8
+django-filter==24.2
+django-extensions==3.2.3
+django-debug-toolbar==4.3.0
+django-crispy-forms==2.2
+crispy-bootstrap5==0.7
+django-allauth==0.61.0  # Добавлено для улучшенной аутентификации
+django-choices==1.7.0  # Добавлено для работы с выборами
+
+# База данных
+redis==5.0.3
+
+# Асинхронные задачи
+celery==5.3.6
+flower==2.0.1
+django-celery-beat==2.6.0  # Добавлено для периодических задач
+django-celery-results==2.6.0  # Добавлено для хранения результатов
+
+# Web-scraping
+scrapy==2.11.2
+beautifulsoup4==4.12.3
+selenium==4.20.0
+lxml==5.2.2
+
+# TG-бот
+aiogram==3.23.0
+python-telegram-bot==21.1
+
+# Тестирование
+pytest==8.2.0
+pytest-django==4.8.0
+pytest-cov==5.0.0
+factory-boy==3.3.0
+pytest-asyncio==0.23.6  # Добавлено для асинхронных тестов
+
+# WSGI сервер
+gunicorn==22.0.0
+uvicorn==0.29.0  # Добавлено для ASGI сервера
+
+# Валидация и безопасность
+django-ratelimit==4.1.0
+django-cors-headers==4.3.1  # Добавлено для CORS
+
+# Работа с изображениями
+Pillow==10.4.0
+
+# Пагинация
+django-el-pagination==4.1.0
+
+# Кэширование
+django-redis==5.4.0
+
+# Дополнительные утилиты
+python-dotenv==1.0.1  # Добавлено для работы с .env файлами
+requests==2.31.0  # Добавлено для HTTP запросов
+aiohttp==3.13.2  # Добавлено для асинхронных HTTP запросов
+pydantic==2.7.1  # Добавлено для валидации данных
+typing-extensions==4.15.0 # Добавлено для улучшенной типизации
+
+# Логирование и мониторинг
+structlog==24.1.0  # Добавлено для структурированного логирования
+sentry-sdk==2.1.1  # Добавлено для отслеживания ошибок
+
+# Производительность
+django-stubs==5.0.0  # Добавлено для type hints
+types-redis==4.6.0  # Добавлено для Redis type hints

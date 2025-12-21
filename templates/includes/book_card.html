@@ -1,0 +1,88 @@
+{% load static %}
+{% if small %}
+    <!-- Маленькая карточка -->
+    <div class="card h-100">
+        {% if book.cover %}
+            <img src="{{ book.cover.url }}" class="card-img-top" alt="{{ book.title }}" style="height: 200px; object-fit: cover;">
+        {% else %}
+            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                <i class="fas fa-book fa-3x text-muted"></i>
+            </div>
+        {% endif %}
+        <div class="card-body p-2">
+            <h6 class="card-title mb-1">{{ book.title|truncatechars:30 }}</h6>
+            <p class="card-text small text-muted mb-2">{{ book.authors_list|truncatechars:40 }}</p>
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-warning">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= book.average_rating %}
+                            <i class="fas fa-star"></i>
+                        {% else %}
+                            <i class="far fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </small>
+                <a href="{{ book.get_absolute_url }}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <!-- Обычная карточка -->
+    <div class="card h-100">
+        {% if book.cover %}
+            <img src="{{ book.cover.url }}" class="card-img-top" alt="{{ book.title }}" style="height: 300px; object-fit: cover;">
+        {% else %}
+            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 300px;">
+                <i class="fas fa-book fa-4x text-muted"></i>
+            </div>
+        {% endif %}
+        <div class="card-body d-flex flex-column">
+            <h5 class="card-title">{{ book.title }}</h5>
+            <p class="card-text text-muted">{{ book.authors_list }}</p>
+            <p class="card-text">{{ book.description|truncatechars:100 }}</p>
+
+            <!-- Жанры -->
+            {% if book.genres.all %}
+                <div class="mb-2">
+                    {% for genre in book.genres.all|slice:":3" %}
+                        <span class="badge bg-secondary me-1">{{ genre.name }}</span>
+                    {% endfor %}
+                    {% if book.genres.all.count > 3 %}
+                        <span class="text-muted">+{{ book.genres.all.count|add:"-3" }}</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div class="mt-auto">
+                <!-- Рейтинг -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="text-warning">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= book.average_rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                        <small class="text-muted">({{ book.average_rating }})</small>
+                    </div>
+                    <small class="text-muted">{{ book.rating_count }} отзывов</small>
+                </div>
+
+                <!-- Кнопки действий -->
+                <div class="btn-group w-100" role="group">
+                    <a href="{{ book.get_absolute_url }}" class="btn btn-primary">Подробнее</a>
+                    {% if user.is_authenticated and is_favorite %}
+                        <a href="{% url 'users:remove_from_favorites' book.id %}" class="btn btn-outline-danger">
+                            <i class="fas fa-heart"></i>
+                        </a>
+                    {% elif user.is_authenticated %}
+                        <a href="{% url 'users:add_to_favorites' book.id %}" class="btn btn-outline-danger">
+                            <i class="far fa-heart"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
