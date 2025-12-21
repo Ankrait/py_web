@@ -88,6 +88,14 @@ class Author(TimeStampedModel):
 
 class Book(TimeStampedModel, SoftDeleteModel):
     """Модель книги"""
+
+    LANGUAGE_CHOICES = [
+        ('ru', 'Русский'),
+        ('en', 'English'),
+        ('de', 'Deutsch'),
+        ('fr', 'Français'),
+    ]
+
     title = models.CharField(
         verbose_name='Название',
         max_length=500
@@ -127,12 +135,7 @@ class Book(TimeStampedModel, SoftDeleteModel):
     language = models.CharField(
         verbose_name='Язык',
         max_length=50,
-        choices=[
-            ('ru', 'Русский'),
-            ('en', 'English'),
-            ('de', 'Deutsch'),
-            ('fr', 'Français'),
-        ],
+        choices=LANGUAGE_CHOICES,
         default='ru'
     )
     average_rating = models.DecimalField(
@@ -218,7 +221,7 @@ class Favorite(TimeStampedModel):
         verbose_name = 'Избранное'
         verbose_name_plural = 'Избранное'
         unique_together = ['user', 'book']
-        ordering = ['-added_at']
+        ordering = ['-created_at']
 
     def __str__(self):
         return f'{self.user.username} - {self.book.title}'

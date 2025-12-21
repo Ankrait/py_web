@@ -85,10 +85,10 @@ class BookAdmin(admin.ModelAdmin):
 @admin.register(Favorite)
 class FavoriteAdmin(admin.ModelAdmin):
     """Администрирование избранного"""
-    list_display = ['user', 'book', 'added_at']
-    list_filter = ['added_at']
+    list_display = ['user', 'book', 'created_at']
+    list_filter = ['created_at']
     search_fields = ['user__username', 'book__title']
-    readonly_fields = ['added_at']
+    readonly_fields = ['created_at']
 
 
 @admin.register(ReadingList)

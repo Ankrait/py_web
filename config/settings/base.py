@@ -30,7 +30,7 @@ THIRD_PARTY_APPS = [
     'crispy_forms',
     'crispy_bootstrap5',
     'django_extensions',
-    'debug_toolbar',
+    # 'debug_toolbar',  # Временно отключен из-за конфликта URL
 ]
 
 LOCAL_APPS = [
@@ -44,7 +44,7 @@ LOCAL_APPS = [
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
-    'debug_toolbar.middleware.DebugToolbarMiddleware',
+    # 'debug_toolbar.middleware.DebugToolbarMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',  # Для CORS
@@ -73,6 +73,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.static',
+                'django.template.context_processors.media',
             ],
         },
     },
@@ -224,11 +226,10 @@ EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@example.com')
 
 # Настройки Sentry для отслеживания ошибок
-SENTRY_DSN = config('SENTRY_DSN', default='')
-if SENTRY_DSN:
+SENTRY_DSN = config('SENTRY_DSN', default=None)
+if SENTRY_DSN and SENTRY_DSN.strip():
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
-    from sentry_sdk.integrations.celery import CeleryIntegration
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
@@ -237,10 +238,6 @@ if SENTRY_DSN:
                 transaction_style='url',
                 middleware_spans=True,
                 signals_spans=True,
-            ),
-            CeleryIntegration(
-                monitor_beat_tasks=True,
-                propagate_traces=True,
             ),
         ],
         traces_sample_rate=0.1,
@@ -253,19 +250,26 @@ VERSION = '1.0.0'
 API_VERSION = 'v1'
 
 # Настройки кэширования шаблонов
-TEMPLATES[0]['OPTIONS'].update({
-    'debug': config('DEBUG', default=False),
-    'loaders': [
-        ('django.template.loaders.cached.Loader', [
-            'django.template.loaders.filesystem.Loader',
-            'django.template.loaders.app_directories.Loader',
-        ]),
-    ],
-})
+if config('DEBUG', default=False):
+    # В режиме разработки используем APP_DIRS для удобства
+    TEMPLATES[0]['OPTIONS']['debug'] = True
+else:
+    # В продакшене используем кэшированные загрузчики
+    # но оставляем APP_DIRS=True для загрузки тегов
+    TEMPLATES[0]['OPTIONS'].update({
+        'debug': False,
+        'loaders': [
+            ('django.template.loaders.cached.Loader', [
+                'django.template.loaders.filesystem.Loader',
+                'django.template.loaders.app_directories.Loader',
+            ]),
+        ],
+    })
+    # НЕ удаляем APP_DIRS для загрузки тегов Django
 
 # Улучшенные настройки для сессий
-SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
-SESSION_CACHE_ALIAS = 'default'
+# Используем сессии в БД, т.к. Redis не используется
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE = 1209600  # 2 недели
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = not config('DEBUG', default=False)
@@ -275,4 +279,9 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_AGE = 31449600  # 1 год
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SECURE = not config('DEBUG', default=False)
-CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='').split(',')
+# Получаем CSRF_TRUSTED_ORIGINS из настроек
+# Временно задаем прямые значения для обхода проблемы с python-decouple
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost',
+    'http://127.0.0.1',
+]

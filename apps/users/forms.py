@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Field, Div, Submit, HTML
 from crispy_bootstrap5.bootstrap5 import FloatingField
+from .models import UserPreferences
 
 User = get_user_model()
 

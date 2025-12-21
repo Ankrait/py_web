@@ -2,17 +2,17 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework.urlpatterns import format_suffix_patterns
-from . import views as api_views
+from . import api_views
 
 # Создаем роутер
 router = DefaultRouter()
 
 # Регистрируем ViewSets
-router.register(r'books', api_views.BookViewSet)
-router.register(r'authors', api_views.AuthorViewSet)
-router.register(r'genres', api_views.GenreViewSet)
-router.register(r'favorites', api_views.FavoriteViewSet)
-router.register(r'reading-lists', api_views.ReadingListViewSet)
+router.register(r'books', api_views.BookViewSet, basename='book')
+router.register(r'authors', api_views.AuthorViewSet, basename='author')
+router.register(r'genres', api_views.GenreViewSet, basename='genre')
+router.register(r'favorites', api_views.FavoriteViewSet, basename='favorite')
+router.register(r'reading-lists', api_views.ReadingListViewSet, basename='reading-list')
 
 # URL patterns
 urlpatterns = [
