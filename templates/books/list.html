@@ -21,6 +21,7 @@
     <div class="collapse {% if request.GET.query or request.GET.genre or request.GET.author %}show{% endif %} mb-4" id="filterPanel">
         <div class="card">
             <div class="card-body">
+                {% csrf_token %}
                 <form method="get" action="{% url 'books:list' %}">
                     <div class="row">
                         <div class="col-md-6">
@@ -64,11 +65,17 @@
                                 <option value="-views_count" {% if request.GET.sort_by == "-views_count" %}selected{% endif %}>По популярности</option>
                             </select>
                         </div>
-                        <div class="col-md-3 d-flex align-items-end">
-                            <button type="submit" class="btn btn-primary w-100">Применить</button>
-                        </div>
-                        <div class="col-md-3 d-flex align-items-end">
-                            <a href="{% url 'books:list' %}" class="btn btn-outline-secondary w-100">Сбросить</a>
+                        <div class="col-md-6 d-flex align-items-center justify-content-between">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="search_external" id="search_external" {% if request.GET.search_external %}checked{% endif %}>
+                                <label class="form-check-label me-2" for="search_external">
+                                    Искать в Open Library
+                                </label>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">Применить</button>
+                                <a href="{% url 'books:list' %}" class="btn btn-outline-secondary">Сбросить</a>
+                            </div>
                         </div>
                     </div>
                 </form>
@@ -135,7 +142,77 @@
                 </ul>
             </nav>
         {% endif %}
-    {% else %}
+    {% endif %}
+
+    <!-- Внешние источники (Open Library и другие) -->
+    {% if external_books %}
+        <div class="mt-5">
+            <div class="d-flex align-items-center mb-4">
+                <h4 class="mb-0">
+                    <i class="fas fa-globe me-2 text-primary"></i>
+                    Найдено во внешних источниках
+                </h4>
+                <span class="badge bg-primary ms-3">{{ external_books|length }}</span>
+            </div>
+            <div class="row">
+                {% for book in external_books %}
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="card h-100 shadow-sm border-0 book-card">
+                            {% if book.cover %}
+                                <img src="{{ book.cover }}" class="card-img-top" alt="{{ book.title }}" style="height: 300px; object-fit: cover;">
+                            {% else %}
+                                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 300px;">
+                                    <i class="fas fa-book fa-4x text-muted"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">
+                                    <span class="text-dark">{{ book.title }}</span>
+                                </h5>
+                                <p class="card-text text-muted mb-2">
+                                    {% if book.authors %}
+                                        <i class="fas fa-user me-1"></i>
+                                        {{ book.authors|join:", " }}
+                                    {% endif %}
+                                </p>
+                                {% if book.description %}
+                                    <p class="card-text text-small flex-grow-1">
+                                        {{ book.description }}
+                                    </p>
+                                {% endif %}
+                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-external-link-alt me-1"></i>
+                                        {% if book.source == 'openlibrary' %}
+                                            Open Library
+                                        {% elif book.source == 'googlebooks' %}
+                                            Google Books
+                                        {% else %}
+                                            Внешний источник
+                                        {% endif %}
+                                    </span>
+                                    <button class="btn btn-sm btn-success save-book-btn"
+                                            data-title="{{ book.title|escapejs }}"
+                                            data-authors="{% for author in book.authors %}{{ author|escapejs }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                            data-description="{{ book.description|escapejs }}"
+                                            data-isbn="{{ book.isbn|default:'' }}"
+                                            data-publisher="{{ book.publisher|default:''|escapejs }}"
+                                            data-pages="{{ book.pages_count|default:'' }}"
+                                            data-language="{{ book.language|default:'' }}"
+                                            data-cover="{{ book.cover|default:'' }}"
+                                            data-source="{{ book.source }}">
+                                        <i class="fas fa-save me-1"></i>Сохранить
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if not books and not external_books %}
         <div class="text-center py-5">
             <i class="fas fa-search fa-3x text-muted mb-3"></i>
             <h4 class="text-muted">Книги не найдены</h4>
@@ -165,5 +242,70 @@
             }
         });
     }
+
+    // Сохранение книг из внешних источников
+    document.addEventListener('DOMContentLoaded', function() {
+        const saveButtons = document.querySelectorAll('.save-book-btn');
+
+        saveButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+
+                // Собираем данные книги из data-атрибутов
+                const bookData = {
+                    title: this.dataset.title || '',
+                    authors: this.dataset.authors ? this.dataset.authors.split(',') : [],
+                    description: this.dataset.description || '',
+                    isbn: this.dataset.isbn || '',
+                    publisher: this.dataset.publisher || '',
+                    pages_count: this.dataset.pages || null,
+                    language: this.dataset.language || '',
+                    cover: this.dataset.cover || '',
+                    source: this.dataset.source || 'external'
+                };
+
+                const btn = this;
+                const originalText = btn.innerHTML;
+
+                // Показываем загрузку
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Сохранение...';
+
+                // Отправляем запрос на сохранение
+                fetch('/api/books/save-external/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify(bookData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        btn.classList.remove('btn-success');
+                        btn.classList.add('btn-secondary');
+                        btn.innerHTML = '<i class="fas fa-check me-1"></i>Сохранено';
+                        btn.disabled = true;
+
+                        // Показываем уведомление
+                        if (data.book && data.book.url) {
+                            alert('Книга успешно сохранена! Теперь она доступна в базе данных.');
+                        }
+                    } else {
+                        throw new Error(data.error || 'Ошибка сохранения');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Ошибка';
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                    }, 2000);
+                });
+            });
+        });
+    });
 </script>
 {% endblock %}

@@ -62,11 +62,57 @@ class BookListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['form'] = BookSearchForm(self.request.GET)
+
+        # Сохраняем форму для использования в шаблоне
+        form = BookSearchForm(self.request.GET)
+        context['form'] = form
         context['genres'] = Genre.objects.all()
         context['popular_books'] = Book.objects.filter(
             is_deleted=False
         ).order_by('-views_count')[:5]
+
+        # Если включен поиск во внешних источниках
+        if form.is_valid() and form.cleaned_data.get('search_external'):
+            query = form.cleaned_data.get('query')
+            author = form.cleaned_data.get('author')
+
+            # Ищем книги во внешних источниках
+            from .scrapers import search_books_by_title
+            external_books = []
+
+            try:
+                # Получаем имя автора если выбран
+                author_name = author.name if author else None
+
+                # Ищем до 10 результатов
+                external_books = search_books_by_title(
+                    title=query or '',
+                    author=author_name,
+                    max_results=10
+                )
+
+                # Форматируем данные для шаблона
+                formatted_books = []
+                for book in external_books:
+                    formatted_book = {
+                        'title': book.get('title', ''),
+                        'authors': book.get('authors', []),
+                        'cover': book.get('cover', None),
+                        'description': book.get('description', '')[:200] + '...' if book.get('description') else '',
+                        'source': book.get('source', 'unknown'),
+                        'external': True
+                    }
+                    formatted_books.append(formatted_book)
+
+                context['external_books'] = formatted_books
+
+            except Exception as e:
+                # Логируем ошибку, но не прерываем работу
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error searching external books: {e}")
+                context['external_books'] = []
+
         return context
 
 

@@ -1,6 +1,6 @@
 """API ViewSet для книг"""
 from rest_framework import viewsets, generics, status
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -16,6 +16,7 @@ from .serializers import (
 )
 from apps.core.permissions import IsOwnerOrReadOnly
 from apps.core.pagination import StandardResultsSetPagination
+from .scrapers import search_book_by_isbn, search_books_by_title
 
 
 class BookViewSet(viewsets.ModelViewSet):
@@ -98,7 +99,8 @@ class ReadingListViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
-        queryset = ReadingList.objects.filter(user=self.request.user).prefetch_related('books')
+        queryset = ReadingList.objects.filter(
+            user=self.request.user).prefetch_related('books')
 
         # Показываем публичные списки других пользователей
         if self.action == 'list':
@@ -204,7 +206,8 @@ class RecommendationView(generics.ListAPIView):
         favorite_genres = user.favorite_genres.all()
 
         # Получаем книги, которые пользователь уже оценил
-        rated_books = Review.objects.filter(user=user).values_list('book_id', flat=True)
+        rated_books = Review.objects.filter(
+            user=user).values_list('book_id', flat=True)
 
         # Рекомендуем книги из любимых жанров, которые пользователь еще не читал
         if favorite_genres:
@@ -249,3 +252,135 @@ class NewBooksView(generics.ListAPIView):
         return Book.objects.filter(
             is_deleted=False
         ).order_by('-created_at')[:20]
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def search_book_by_isbn_api(request):
+    """
+    Поиск книги по ISBN через внешние источники
+
+    GET /api/books/search-isbn/?isbn=978-3-16-148410-0
+    """
+    isbn = request.GET.get('isbn', '').strip()
+
+    if not isbn:
+        return Response(
+            {'error': 'ISBN parameter is required'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    # Проверяем, есть ли книга уже в базе
+    from .models import Book
+    try:
+        # Очищаем ISBN от дефисов
+        clean_isbn = isbn.replace('-', '').replace(' ', '')
+        book = Book.objects.filter(
+            Q(isbn=isbn) | Q(isbn=clean_isbn)
+        ).first()
+
+        if book:
+            serializer = BookDetailSerializer(book)
+            return Response({
+                'source': 'local_database',
+                'book': serializer.data
+            })
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+    # Ищем во внешних источниках
+    try:
+        book_data = search_book_by_isbn(isbn)
+        if book_data:
+            return Response({
+                'source': book_data.get('source', 'external'),
+                'book': book_data
+            })
+        else:
+            return Response(
+                {'error': 'Book not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def search_books_external_api(request):
+    """
+    Поиск книг по названию во внешних источниках
+
+    GET /api/books/search-external/?title=Harry Potter&author=Rowling
+    """
+    title = request.GET.get('title', '').strip()
+    author = request.GET.get('author', '').strip()
+    max_results = int(request.GET.get('max_results', 5))
+
+    if not title:
+        return Response(
+            {'error': 'title parameter is required'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        books_data = search_books_by_title(title, author, max_results)
+        return Response({
+            'count': len(books_data),
+            'books': books_data
+        })
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def save_external_book_api(request):
+    """
+    Сохранение книги из внешнего источника в базу данных
+
+    POST /api/books/save-external/
+    Body: {
+        "title": "Название книги",
+        "authors": ["Автор 1", "Автор 2"],
+        "description": "Описание",
+        "isbn": "1234567890",
+        "publisher": "Издательство",
+        "pages_count": 300,
+        "language": "en",
+        "cover": "https://example.com/cover.jpg",
+        "publication_date": "2020",
+        "subjects": ["Жанр1", "Жанр2"]
+    }
+    """
+    from .scrapers import save_book_from_external_data
+
+    try:
+        book = save_book_from_external_data(request.data)
+
+        if book:
+            serializer = BookDetailSerializer(book)
+            return Response({
+                'status': 'success',
+                'message': 'Книга успешно сохранена',
+                'book': serializer.data
+            }, status=status.HTTP_201_CREATED)
+        else:
+            return Response(
+                {'error': 'Не удалось сохранить книгу'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )

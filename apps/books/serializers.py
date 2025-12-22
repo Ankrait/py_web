@@ -32,7 +32,7 @@ class BookListSerializer(serializers.ModelSerializer):
         model = Book
         fields = [
             'id', 'title', 'authors', 'authors_list', 'genres',
-            'cover', 'average_rating', 'rating_count', 'publication_date',
+            'cover', 'cover_url', 'average_rating', 'rating_count', 'publication_date',
             'language'
         ]
 
@@ -49,7 +49,7 @@ class BookDetailSerializer(serializers.ModelSerializer):
         model = Book
         fields = [
             'id', 'title', 'description', 'isbn', 'publication_date',
-            'cover', 'publisher', 'pages_count', 'language',
+            'cover', 'cover_url', 'publisher', 'pages_count', 'language',
             'authors', 'authors_list', 'genres', 'genres_list',
             'average_rating', 'rating_count', 'views_count',
             'is_favorite', 'created_at', 'updated_at'

@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Обложка -->
+        <div class="col-md-4">
+            <div class="card">
+                {% if book.cover %}
+                    <img src="{{ book.cover.url }}" class="card-img-top" alt="{{ book.title }}">
+                {% elif book.cover_url %}
+                    <img src="{{ book.cover_url }}" class="card-img-top" alt="{{ book.title }}">
+                {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 400px;">
+                        <i class="fas fa-book fa-5x text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Кнопки действий -->
+            <div class="mt-3">
+                {% if user.is_authenticated %}
+                    {% if is_favorite %}
+                        <a href="{% url 'users:remove_from_favorites' book.id %}" class="btn btn-danger w-100 mb-2">
+                            <i class="fas fa-heart me-2"></i>Удалить из избранного
+                        </a>
+                    {% else %}
+                        <a href="{% url 'users:add_to_favorites' book.id %}" class="btn btn-outline-danger w-100 mb-2">
+                            <i class="far fa-heart me-2"></i>Добавить в избранное
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Информация о книге -->
+        <div class="col-md-8">
+            <h1>{{ book.title }}</h1>
+
+            <!-- Авторы -->
+            <p class="lead text-muted">
+                {% if book.authors.exists %}
+                    <i class="fas fa-user me-2"></i>{{ book.authors_list }}
+                {% endif %}
+            </p>
+
+            <!-- Рейтинг -->
+            <div class="mb-3">
+                <div class="text-warning">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= book.average_rating %}
+                            <i class="fas fa-star"></i>
+                        {% else %}
+                            <i class="far fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                    <span class="text-muted">({{ book.average_rating }})</span>
+                </div>
+                <small class="text-muted">{{ book.rating_count }} отзывов</small>
+            </div>
+
+            <!-- Информация -->
+            <table class="table table-borderless">
+                {% if book.isbn %}
+                <tr>
+                    <th width="30%">ISBN:</th>
+                    <td>{{ book.isbn }}</td>
+                </tr>
+                {% endif %}
+                {% if book.publisher %}
+                <tr>
+                    <th>Издательство:</th>
+                    <td>{{ book.publisher }}</td>
+                </tr>
+                {% endif %}
+                {% if book.publication_date %}
+                <tr>
+                    <th>Дата публикации:</th>
+                    <td>{{ book.publication_date|date:"Y" }}</td>
+                </tr>
+                {% endif %}
+                {% if book.pages_count %}
+                <tr>
+                    <th>Страниц:</th>
+                    <td>{{ book.pages_count }}</td>
+                </tr>
+                {% endif %}
+                {% if book.language %}
+                <tr>
+                    <th>Язык:</th>
+                    <td>{{ book.get_language_display }}</td>
+                </tr>
+                {% endif %}
+            </table>
+
+            <!-- Жанры -->
+            {% if book.genres.exists %}
+            <div class="mb-3">
+                <strong>Жанры:</strong>
+                {% for genre in book.genres.all %}
+                    <a href="{% url 'books:list' %}?genre={{ genre.id }}" class="badge bg-secondary text-decoration-none me-1">{{ genre.name }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Описание -->
+            {% if book.description %}
+            <div class="mb-4">
+                <h3>Описание</h3>
+                <p>{{ book.description }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Отзывы -->
+            <div class="mt-4">
+                <h3>Отзывы</h3>
+                {% if reviews %}
+                    {% for review in reviews %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <h5 class="card-title">
+                                    <i class="fas fa-user me-2"></i>{{ review.user.username }}
+                                </h5>
+                                <small class="text-muted">{{ review.created_at|date:"d.m.Y" }}</small>
+                            </div>
+                            <div class="text-warning mb-2">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= review.rating %}
+                                        <i class="fas fa-star"></i>
+                                    {% else %}
+                                        <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <p class="card-text">{{ review.text }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">Отзывов пока нет.</p>
+                {% endif %}
+
+                {% if user.is_authenticated %}
+                    <a href="{% url 'reviews:form' book.id %}" class="btn btn-primary">
+                        <i class="fas fa-pen me-2"></i>Оставить отзыв
+                    </a>
+                {% else %}
+                    <p><a href="{% url 'users:login' %}">Войдите</a>, чтобы оставить отзыв.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

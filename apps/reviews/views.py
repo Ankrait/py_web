@@ -10,6 +10,21 @@ from apps.books.models import Book
 
 
 @login_required
+def review_form(request, book_id):
+    """Форма добавления отзыва"""
+    book = get_object_or_404(Book, pk=book_id)
+
+    # Проверяем, есть ли уже отзыв
+    existing_review = Review.objects.filter(user=request.user, book=book).first()
+
+    context = {
+        'book': book,
+        'existing_review': existing_review
+    }
+    return render(request, 'reviews/add_review.html', context)
+
+
+@login_required
 @require_POST
 def add_review(request, book_id):
     """Добавить отзыв на книгу"""

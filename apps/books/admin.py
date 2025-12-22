@@ -69,7 +69,7 @@ class BookAdmin(admin.ModelAdmin):
             'fields': ('publication_date', 'publisher', 'pages_count', 'language')
         }),
         ('Медиа', {
-            'fields': ('cover',)
+            'fields': ('cover', 'cover_url')
         }),
         ('Статистика', {
             'fields': ('average_rating', 'rating_count', 'views_count'),

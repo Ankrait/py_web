@@ -17,7 +17,7 @@ urlpatterns = [
     path('users/', include('apps.users.urls')),
     path('reviews/', include('apps.reviews.urls')),
     path('recommendations/', include('apps.recommendations.urls')),
-    # path('api/', include('apps.books.api_urls')),  # Временно отключен из-за конфликта URL
+    path('api/', include('apps.books.api_urls')),
 
     # Debug toolbar (временно отключен)
     # path('__debug__/', include('debug_toolbar.urls')),

@@ -107,7 +107,6 @@ class Book(TimeStampedModel, SoftDeleteModel):
     isbn = models.CharField(
         verbose_name='ISBN',
         max_length=20,
-        unique=True,
         null=True,
         blank=True
     )
@@ -119,6 +118,12 @@ class Book(TimeStampedModel, SoftDeleteModel):
     cover = models.ImageField(
         verbose_name='Обложка',
         upload_to='covers/',
+        blank=True,
+        null=True
+    )
+    cover_url = models.URLField(
+        verbose_name='Ссылка на обложку',
+        max_length=500,
         blank=True,
         null=True
     )

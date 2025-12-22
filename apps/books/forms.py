@@ -47,6 +47,14 @@ class BookSearchForm(forms.Form):
         required=False,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
+    search_external = forms.BooleanField(
+        label='Искать в внешних источниках',
+        required=False,
+        widget=forms.CheckboxInput(attrs={
+            'class': 'form-check-input',
+            'id': 'search_external'
+        })
+    )
 
 
 class ReviewForm(forms.Form):
