@@ -100,7 +100,7 @@ class ProfileView(LoginRequiredMixin, DetailView):
         from apps.books.models import Favorite
         context['favorite_books'] = Favorite.objects.filter(
             user=self.object
-        ).select_related('book').order_by('-added_at')[:6]
+        ).select_related('book').order_by('-created_at')[:6]
 
         return context
 

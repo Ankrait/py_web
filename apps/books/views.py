@@ -153,7 +153,7 @@ def favorites_view(request):
     """Страница с избранными книгами"""
     favorites = Favorite.objects.filter(
         user=request.user
-    ).select_related('book').order_by('-added_at')
+    ).select_related('book').order_by('-created_at')
 
     paginator = Paginator(favorites, 12)
     page_number = request.GET.get('page')

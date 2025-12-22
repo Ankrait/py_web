@@ -99,8 +99,8 @@ class FavoriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Favorite
-        fields = ['id', 'book', 'added_at']
-        read_only_fields = ['user', 'added_at']
+        fields = ['id', 'book', 'created_at']
+        read_only_fields = ['user', 'created_at']
 
 
 class ReadingListSerializer(serializers.ModelSerializer):
