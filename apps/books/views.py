@@ -1,16 +1,13 @@
 """View для книг"""
 from django.shortcuts import render, get_object_or_404
-from django.db.models import Q, Avg
+from django.db.models import Q
 from django.contrib.auth.decorators import login_required
-from django.views.generic import ListView, DetailView, CreateView, UpdateView
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse_lazy
-from django.contrib import messages
+from django.views.generic import ListView, DetailView
 from django.http import JsonResponse
 from django.core.paginator import Paginator
 
-from .models import Book, Author, Genre, Favorite, ReadingList
-from .forms import BookSearchForm, ReviewForm, ReadingListForm
+from .models import Book, Genre, Favorite, ReadingList
+from .forms import BookSearchForm
 
 
 class BookListView(ListView):
@@ -168,32 +165,6 @@ class BookDetailView(DetailView):
         return context
 
 
-class AuthorDetailView(DetailView):
-    """Детальная страница автора"""
-    model = Author
-    template_name = 'books/author_detail.html'
-    context_object_name = 'author'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        author = self.get_object()
-
-        # Книги автора
-        context['books'] = Book.objects.filter(
-            authors=author,
-            is_deleted=False
-        ).order_by('-publication_date')
-
-        # Статистика
-        context['books_count'] = context['books'].count()
-        if context['books'].exists():
-            context['avg_rating'] = context['books'].aggregate(
-                avg=Avg('average_rating')
-            )['avg'] or 0
-
-        return context
-
-
 @login_required
 def favorites_view(request):
     """Страница с избранными книгами"""
@@ -209,24 +180,6 @@ def favorites_view(request):
         'page_obj': page_obj,
         'favorites': favorites
     })
-
-
-class ReadingListCreateView(LoginRequiredMixin, CreateView):
-    """Создание списка чтения"""
-    model = ReadingList
-    form_class = ReadingListForm
-    template_name = 'books/reading_list_create.html'
-    success_url = reverse_lazy('books:reading_lists')
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs['user'] = self.request.user
-        return kwargs
-
-    def form_valid(self, form):
-        form.instance.user = self.request.user
-        messages.success(self.request, 'Список чтения создан!')
-        return super().form_valid(form)
 
 
 @login_required

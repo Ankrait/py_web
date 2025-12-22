@@ -193,45 +193,6 @@ class BookReviewListView(generics.ListAPIView):
         return Response(serializer.data)
 
 
-class RecommendationView(generics.ListAPIView):
-    """Персональные рекомендации"""
-    serializer_class = BookListSerializer
-    permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsSetPagination
-
-    def get_queryset(self):
-        user = self.request.user
-
-        # Получаем любимые жанры пользователя
-        favorite_genres = user.favorite_genres.all()
-
-        # Получаем книги, которые пользователь уже оценил
-        rated_books = Review.objects.filter(
-            user=user).values_list('book_id', flat=True)
-
-        # Рекомендуем книги из любимых жанров, которые пользователь еще не читал
-        if favorite_genres:
-            queryset = Book.objects.filter(
-                genres__in=favorite_genres,
-                is_deleted=False
-            ).exclude(
-                id__in=rated_books
-            ).distinct()
-
-            # Сортируем по рейтингу
-            queryset = queryset.order_by('-average_rating')
-        else:
-            # Если у пользователя нет любимых жанров, рекомендуем популярные книги
-            queryset = Book.objects.filter(
-                is_deleted=False,
-                average_rating__gte=4.0
-            ).exclude(
-                id__in=rated_books
-            ).order_by('-average_rating', '-views_count')
-
-        return queryset
-
-
 class PopularBooksView(generics.ListAPIView):
     """Популярные книги"""
     serializer_class = BookListSerializer

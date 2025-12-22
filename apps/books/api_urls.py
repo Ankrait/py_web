@@ -25,8 +25,7 @@ urlpatterns = [
     path('books/<int:pk>/favorite/', api_views.ToggleFavoriteView.as_view(), name='toggle-favorite'),
     path('books/<int:pk>/reviews/', api_views.BookReviewListView.as_view(), name='book-reviews'),
 
-    # Рекомендации
-    path('books/recommendations/', api_views.RecommendationView.as_view(), name='recommendations'),
+    # Популярные и новые книги
     path('books/popular/', api_views.PopularBooksView.as_view(), name='popular-books'),
     path('books/new/', api_views.NewBooksView.as_view(), name='new-books'),
 

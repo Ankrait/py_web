@@ -11,9 +11,6 @@ urlpatterns = [
     path('search/', views.BookListView.as_view(), name='search'),
     path('search-ajax/', views.search_ajax, name='search_ajax'),
 
-    # Авторы
-    path('author/<int:pk>/', views.AuthorDetailView.as_view(), name='author_detail'),
-
     # Жанры
     path('genre/<slug:slug>/', views.genre_books_view, name='genre_books'),
 
@@ -22,5 +19,4 @@ urlpatterns = [
 
     # Списки чтения
     path('reading-lists/', views.reading_lists_view, name='reading_lists'),
-    path('reading-list/create/', views.ReadingListCreateView.as_view(), name='reading_list_create'),
 ]

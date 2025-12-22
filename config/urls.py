@@ -16,7 +16,6 @@ urlpatterns = [
     path('books/', include('apps.books.urls')),
     path('users/', include('apps.users.urls')),
     path('reviews/', include('apps.reviews.urls')),
-    path('recommendations/', include('apps.recommendations.urls')),
     path('api/', include('apps.books.api_urls')),
 
     # Debug toolbar (временно отключен)

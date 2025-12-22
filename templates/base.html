@@ -47,11 +47,6 @@
 								<i class="fas fa-heart me-1"></i>Избранное
 							</a>
 						</li>
-						<li class="nav-item">
-							<a class="nav-link" href="{% url 'recommendations:recommendations' %}">
-								<i class="fas fa-lightbulb me-1"></i>Рекомендации
-							</a>
-						</li>
 					</ul>
 
 					<form class="d-flex me-3" action="{% url 'books:search' %}" method="get">
@@ -150,11 +145,6 @@
 							</li>
 							<li>
 								<a href="{% url 'books:favorites' %}" class="text-light">Избранное</a>
-							</li>
-							<li>
-								<a href="{% url 'recommendations:recommendations' %}" class="text-light"
-									>Рекомендации</a
-								>
 							</li>
 						</ul>
 					</div>

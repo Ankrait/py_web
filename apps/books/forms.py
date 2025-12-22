@@ -1,6 +1,6 @@
 """Формы для книг"""
 from django import forms
-from .models import Book, Author, Genre, ReadingList
+from .models import Book, Author, Genre
 
 
 class BookSearchForm(forms.Form):
@@ -55,42 +55,3 @@ class BookSearchForm(forms.Form):
             'id': 'search_external'
         })
     )
-
-
-class ReviewForm(forms.Form):
-    """Форма отзыва"""
-    RATING_CHOICES = [(i, f'{i} звезд') for i in range(1, 6)]
-
-    rating = forms.ChoiceField(
-        choices=RATING_CHOICES,
-        widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
-        label='Оценка'
-    )
-    text = forms.CharField(
-        widget=forms.Textarea(attrs={
-            'class': 'form-control',
-            'rows': 4,
-            'placeholder': 'Ваш отзыв...'
-        }),
-        label='Текст отзыва',
-        required=False
-    )
-
-
-class ReadingListForm(forms.ModelForm):
-    """Форма списка чтения"""
-    books = forms.ModelMultipleChoiceField(
-        queryset=Book.objects.all(),
-        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'}),
-        required=False,
-        label='Книги'
-    )
-
-    class Meta:
-        model = ReadingList
-        fields = ['name', 'description', 'is_public', 'books']
-        widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'is_public': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        }
