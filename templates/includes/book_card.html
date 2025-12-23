@@ -49,7 +49,7 @@
             {% if book.genres.all %}
                 <div class="mb-2">
                     {% for genre in book.genres.all|slice:":3" %}
-                        <span class="badge bg-secondary me-1">{{ genre.name }}</span>
+                        <span class="badge bg-info bg-opacity-25 text-info-emphasis me-1">{{ genre.name }}</span>
                     {% endfor %}
                     {% if book.genres.all.count > 3 %}
                         <span class="text-muted">+{{ book.genres.all.count|add:"-3" }}</span>

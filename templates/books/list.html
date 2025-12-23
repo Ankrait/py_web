@@ -67,7 +67,7 @@
                         </div>
                         <div class="col-md-6 d-flex align-items-center justify-content-between">
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="search_external" id="search_external" {% if request.GET.search_external %}checked{% endif %}>
+                                <input class="form-check-input" type="checkbox" name="search_external" id="search_external" value="1" {% if request.GET.search_external %}checked{% endif %}>
                                 <label class="form-check-label me-2" for="search_external">
                                     Искать в Open Library
                                 </label>
@@ -114,7 +114,7 @@
                 <ul class="pagination justify-content-center">
                     {% if page_obj.has_previous %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{{ request.GET.urlencode }}">
+                            <a class="page-link pagination-link" data-page="{{ page_obj.previous_page_number }}" href="#">
                                 <i class="fas fa-chevron-left"></i>
                             </a>
                         </li>
@@ -127,14 +127,14 @@
                             </li>
                         {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ num }}{{ request.GET.urlencode }}">{{ num }}</a>
+                                <a class="page-link pagination-link" data-page="{{ num }}" href="#">{{ num }}</a>
                             </li>
                         {% endif %}
                     {% endfor %}
 
                     {% if page_obj.has_next %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{{ request.GET.urlencode }}">
+                            <a class="page-link pagination-link" data-page="{{ page_obj.next_page_number }}" href="#">
                                 <i class="fas fa-chevron-right"></i>
                             </a>
                         </li>
@@ -225,6 +225,21 @@
 
 {% block extra_js %}
 <script>
+    // Пагинация
+    document.addEventListener('DOMContentLoaded', function() {
+        const paginationLinks = document.querySelectorAll('.pagination-link');
+
+        paginationLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.dataset.page;
+                const url = new URL(window.location.href);
+                url.searchParams.set('page', page);
+                window.location.href = url.toString();
+            });
+        });
+    });
+
     // Автодополнение для поиска
     const searchInput = document.querySelector('input[name="query"]');
     if (searchInput) {

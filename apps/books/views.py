@@ -1,4 +1,5 @@
 """View для книг"""
+import logging
 from django.shortcuts import render, get_object_or_404
 from django.db.models import Q
 from django.contrib.auth.decorators import login_required
@@ -6,8 +7,12 @@ from django.views.generic import ListView, DetailView
 from django.http import JsonResponse
 from django.core.paginator import Paginator
 
+from apps.reviews.forms import ReviewForm
+
 from .models import Book, Genre, Favorite, ReadingList
 from .forms import BookSearchForm
+
+logger = logging.getLogger(__name__)
 
 
 class BookListView(ListView):
@@ -81,12 +86,16 @@ class BookListView(ListView):
                 # Получаем имя автора если выбран
                 author_name = author.name if author else None
 
+                logger.info(f"Searching external books: query='{query}', author='{author_name}'")
+
                 # Ищем до 10 результатов
                 external_books = search_books_by_title(
                     title=query or '',
                     author=author_name,
                     max_results=10
                 )
+
+                logger.info(f"Found {len(external_books)} external books")
 
                 # Форматируем данные для шаблона
                 formatted_books = []
@@ -95,9 +104,14 @@ class BookListView(ListView):
                         'title': book.get('title', ''),
                         'authors': book.get('authors', []),
                         'cover': book.get('cover', None),
-                        'description': book.get('description', '')[:200] + '...' if book.get('description') else '',
+                        'description': (book.get('description', '')[:200] + '...') if book.get('description') else '',
                         'source': book.get('source', 'unknown'),
-                        'external': True
+                        'external': True,
+                        'isbn': book.get('isbn', ''),
+                        'publisher': book.get('publisher', ''),
+                        'pages_count': book.get('pages_count', ''),
+                        'language': book.get('language', ''),
+                        'external_url': book.get('external_url', '')
                     }
                     formatted_books.append(formatted_book)
 
@@ -105,8 +119,6 @@ class BookListView(ListView):
 
             except Exception as e:
                 # Логируем ошибку, но не прерываем работу
-                import logging
-                logger = logging.getLogger(__name__)
                 logger.error(f"Error searching external books: {e}")
                 context['external_books'] = []
 

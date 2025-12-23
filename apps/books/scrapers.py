@@ -78,7 +78,8 @@ class OpenLibraryScraper(BookScraper):
         """Парсинг данных Open Library"""
         # Проверяем, что data является словарем
         if not isinstance(data, dict):
-            logger.warning(f"Expected dict, got {type(data)} for Open Library data")
+            logger.warning(
+                f"Expected dict, got {type(data)} for Open Library data")
             return {}
 
         result = {
@@ -187,7 +188,8 @@ class GoogleBooksScraper(BookScraper):
                 'maxResults': 1
             }
 
-            response = self.session.get(self.BASE_URL, params=params, timeout=10)
+            response = self.session.get(
+                self.BASE_URL, params=params, timeout=10)
 
             if response.status_code == 200:
                 data = response.json()
@@ -275,7 +277,7 @@ def search_book_by_isbn(isbn: str) -> Optional[Dict]:
 
 def search_books_by_title(title: str, author: str = None, max_results: int = 5) -> List[Dict]:
     """
-    Поиск книг по названию и автору
+    Поиск книг через JSON API + детали для каждой книги
 
     Args:
         title: Название книги
@@ -286,43 +288,93 @@ def search_books_by_title(title: str, author: str = None, max_results: int = 5) 
         Список словарей с информацией о книгах
     """
     results = []
+    query = f"{title} {author}" if author else title
 
-    # Ищем через Open Library
     try:
-        scraper = OpenLibraryScraper()
-        query = title
-        if author:
-            query = f"{title} {author}"
+        # Поиск через JSON API
+        url = "https://openlibrary.org/search.json"
+        params = {'q': query, 'limit': max_results, 'mode': 'everything'}
+        resp = requests.get(url, params=params, timeout=15)
 
-        search_url = f"{scraper.BASE_URL}/search.json"
-        params = {
-            'q': query,
-            'limit': max_results
-        }
+        if resp.status_code != 200:
+            return results
 
-        response = scraper.session.get(search_url, params=params, timeout=10)
+        data = resp.json()
+        docs = data.get('docs', [])
 
-        if response.status_code == 200:
-            data = response.json()
-            for doc in data.get('docs', []):
-                try:
-                    book_url = f"{scraper.BASE_URL}{doc['key']}.json"
-                    book_response = scraper.session.get(book_url, timeout=5)
-                    if book_response.status_code == 200:
-                        book_data = book_response.json()
-                        parsed = scraper._parse_openlibrary_data(book_data)
-                        if parsed:
-                            results.append(parsed)
-                except Exception as e:
-                    logger.error(f"Error parsing book {doc.get('title', 'unknown')}: {e}")
+        for doc in docs:
+            try:
+                book_key = doc.get('key', '')
+                if not book_key:
                     continue
 
-                if len(results) >= max_results:
-                    break
+                # Получаем детали через API
+                description, cover, isbn, pages, lang = _fetch_book_details(book_key)
+
+                results.append({
+                    'title': doc.get('title', ''),
+                    'authors': doc.get('author_name', []),
+                    'description': description,
+                    'cover': cover,
+                    'isbn': isbn or (doc.get('isbn', [None])[0] if doc.get('isbn') else None),
+                    'pages_count': pages,
+                    'language': lang,
+                    'source': 'openlibrary',
+                    'external_url': f"https://openlibrary.org{book_key}"
+                })
+
+            except Exception as e:
+                logger.error(f"Error parsing book: {e}")
+                continue
+
     except Exception as e:
-        logger.error(f"Error searching books: {e}")
+        logger.error(f"Error searching Open Library: {e}")
 
     return results
+
+
+def _fetch_book_details(book_key: str) -> tuple:
+    """Получает описание и обложку через API"""
+    try:
+        resp = requests.get(f"https://openlibrary.org{book_key}.json", timeout=5)
+        if resp.status_code != 200:
+            return '', None, None, None, 'en'
+
+        data = resp.json()
+
+        # Описание
+        desc = ''
+        if 'description' in data:
+            desc = (data['description'].get('value', '')[:1000]
+                    if isinstance(data['description'], dict)
+                    else str(data['description'])[:1000])
+
+        # Обложка
+        cover = None
+        if data.get('covers'):
+            cover = f"https://covers.openlibrary.org/b/id/{data['covers'][0]}-M.jpg"
+
+        # ISBN
+        isbn = (data.get('isbn_13', [None])[0] or data.get('isbn_10', [None])[0])
+
+        # Страницы
+        pages = data.get('number_of_pages')
+
+        # Язык
+        lang = 'en'
+        if data.get('languages'):
+            try:
+                lang_key = data['languages'][0]['key'].split('/')[-1]
+                lang_map = {'eng': 'en', 'rus': 'ru', 'spa': 'es', 'fre': 'fr', 'ger': 'de'}
+                lang = lang_map.get(lang_key, 'en')
+            except (KeyError, IndexError):
+                pass
+
+        return desc, cover, isbn, pages, lang
+
+    except Exception as e:
+        logger.error(f"Error fetching details for {book_key}: {e}")
+        return '', None, None, None, 'en'
 
 
 def save_book_from_external_data(book_data: Dict) -> Optional[object]:
@@ -384,12 +436,14 @@ def save_book_from_external_data(book_data: Dict) -> Optional[object]:
                 # Пытаемся распарсить дату в разных форматах
                 for fmt in ['%Y-%m-%d', '%Y', '%Y-%m-%dT%H:%M:%S']:
                     try:
-                        book.publication_date = datetime.strptime(publication_date, fmt).date()
+                        book.publication_date = datetime.strptime(
+                            publication_date, fmt).date()
                         break
                     except (ValueError, TypeError):
                         continue
             except Exception as e:
-                logger.warning(f"Не удалось распарсить дату {publication_date}: {e}")
+                logger.warning(
+                    f"Не удалось распарсить дату {publication_date}: {e}")
 
         # Язык
         language = book_data.get('language', '')
